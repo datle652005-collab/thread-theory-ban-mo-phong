@@ -25,9 +25,9 @@ services:
       NODE_ENV: development
       PORT: 5001
       DATABASE_URL: postgres://thread:thread_local@db:5432/thread
-      JWT_SECRET: thread-theory-local-secret-change-this
-      ADMIN_EMAIL: admin@thread.local
-      ADMIN_PASSWORD: Admin123!
+      JWT_SECRET: ${JWT_SECRET:-thread-theory-local-secret-change-this}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@thread.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123!}
       UPLOAD_DIR: /app/uploads
     ports:
       - "5001:5001"

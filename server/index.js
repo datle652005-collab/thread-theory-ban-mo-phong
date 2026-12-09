@@ -101,7 +101,7 @@ app.post("/api/products",auth,adminOnly,wrap(async(req,res)=>{
 }));
 app.put("/api/products/:id",auth,adminOnly,wrap(async(req,res)=>{
  const p=req.body||{};if(!isText(p.name)||!Number.isFinite(Number(p.price))||Number(p.price)<0||!Number.isInteger(Number(p.stock))||Number(p.stock)<0)return res.status(400).json({message:"Invalid product data"});
- const r=await q("UPDATE products SET name=$2,description=COALESCE($3,description),price=$4,stock=$5,low_stock_threshold=COALESCE($6,low_stock_threshold),image=COALESCE($7,image),category=COALESCE($8,category),variants=COALESCE($9,variants) WHERE id=$1 RETURNING *",[req.params.id,p.name.trim(),p.description,Number(p.price),Number(p.stock),p.lowStockThreshold,p.image,p.category,Array.isArray(p.variants)?JSON.stringify(p.variants):null]);
+ const r=await q("UPDATE products SET name=$2,description=COALESCE($3,description),price=$4,stock=$5,low_stock_threshold=COALESCE($6,low_stock_threshold),image=COALESCE($7,image),category=COALESCE($8,category),variants=COALESCE($9::jsonb,variants) WHERE id=$1 RETURNING *",[req.params.id,p.name.trim(),p.description,Number(p.price),Number(p.stock),p.lowStockThreshold,p.image,p.category,Array.isArray(p.variants)?JSON.stringify(p.variants):null]);
  if(!r.rowCount)return res.status(404).json({message:"Product not found"});res.json({product:productView(r.rows[0])});
 }));
 app.patch("/api/products/:id/feature",auth,adminOnly,wrap(async(req,res)=>{

@@ -12,6 +12,11 @@ const fixtureEmail="postman-coupon@example.test";
 try{
  await pool.query("TRUNCATE TABLE users CASCADE");
  await pool.query("TRUNCATE TABLE revoked_tokens,contacts,subscribers,newsletters");
+ await pool.query("DELETE FROM products WHERE name ILIKE 'Postman Test%'");
+ await pool.query("UPDATE products SET stock=45,variants=$2 WHERE id=$1",["11111111-1111-4111-8111-111111111111",JSON.stringify([
+  {id:"size-s",name:"S",stock:8,price:390000},{id:"size-m",name:"M",stock:16,price:390000},
+  {id:"size-l",name:"L",stock:14,price:390000},{id:"size-xl",name:"XL",stock:7,price:390000}
+ ])]);
  const adminHash=await bcrypt.hash(process.env.ADMIN_PASSWORD||"Admin123!",12);
  const fixtureHash=await bcrypt.hash("PostmanTest123!",12);
  await pool.query("INSERT INTO users(name,email,password_hash,role) VALUES('Postman Admin',$1,$2,'admin')",[adminEmail,adminHash]);

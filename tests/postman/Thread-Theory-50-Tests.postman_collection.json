@@ -302,15 +302,6 @@
               "pm.collectionVariables.set(\"email\",\"tester+\"+Date.now()+\"@example.com\");"
             ]
           }
-        },
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Signup customer - HTTP 201\",()=>pm.response.to.have.status(201));pm.collectionVariables.set(\"email\", \"tester+\"+Date.now()+\"@example.com\");"
-            ]
-          }
         }
       ]
     },

@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS schema_migrations(version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('customer','admin')),addresses JSONB DEFAULT '[]',created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS products(id TEXT PRIMARY KEY,name TEXT NOT NULL,description TEXT,price NUMERIC(12,2) NOT NULL CHECK(price>=0),stock INTEGER NOT NULL DEFAULT 0 CHECK(stock>=0),low_stock_threshold INTEGER DEFAULT 0 CHECK(low_stock_threshold>=0),category TEXT,image TEXT,featured BOOLEAN DEFAULT false,variants JSONB DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS cart_items(user_id TEXT REFERENCES users(id),product_id TEXT REFERENCES products(id),variant_id TEXT DEFAULT '',quantity INTEGER NOT NULL CHECK(quantity>0),PRIMARY KEY(user_id,product_id,variant_id));
+CREATE TABLE IF NOT EXISTS wishlist(user_id TEXT REFERENCES users(id),product_id TEXT REFERENCES products(id),PRIMARY KEY(user_id,product_id));
+CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,user_id TEXT REFERENCES users(id),items JSONB NOT NULL,total NUMERIC(12,2) NOT NULL,status TEXT NOT NULL CHECK(status IN ('processing','shipped','delivered','cancelled')),payment_status TEXT,shipping_address JSONB,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS coupons(code TEXT PRIMARY KEY,percent INTEGER NOT NULL,expires_at TIMESTAMPTZ,active BOOLEAN DEFAULT true,user_id TEXT REFERENCES users(id));
+CREATE TABLE IF NOT EXISTS revoked_tokens(jti TEXT PRIMARY KEY,expires_at TIMESTAMPTZ);
+CREATE TABLE IF NOT EXISTS contacts(id BIGSERIAL PRIMARY KEY,name TEXT,email TEXT,subject TEXT,message TEXT,status TEXT DEFAULT 'new',created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS subscribers(email TEXT PRIMARY KEY,active BOOLEAN DEFAULT true,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS questions(id TEXT PRIMARY KEY,product_id TEXT,user_id TEXT,content TEXT NOT NULL,answer TEXT,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS reviews(id TEXT PRIMARY KEY,product_id TEXT,user_id TEXT,rating INTEGER CHECK(rating BETWEEN 1 AND 5),content TEXT,status TEXT DEFAULT 'pending',UNIQUE(product_id,user_id));

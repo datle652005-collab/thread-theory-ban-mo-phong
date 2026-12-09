@@ -1,21 +1,94 @@
 services:
-  postgres:
+  db:
     image: postgres:16-alpine
+    container_name: thread-theory-db
+    restart: unless-stopped
     environment:
+      POSTGRES_DB: thread
       POSTGRES_USER: thread
       POSTGRES_PASSWORD: thread_local
-      POSTGRES_DB: thread
     ports:
       - "5433:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U thread -d thread"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  api:
+    build: .
+    container_name: thread-theory-api
+    restart: unless-stopped
+    command: npm run server:dev
+    environment:
+      NODE_ENV: development
+      PORT: 5001
+      DATABASE_URL: postgres://thread:thread_local@db:5432/thread
+      JWT_SECRET: thread-theory-local-secret-change-this
+      ADMIN_EMAIL: admin@thread.local
+      ADMIN_PASSWORD: Admin123!
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "5001:5001"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+      - product_uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: .
+    container_name: thread-theory-web
+    restart: unless-stopped
+    command: npm run client:dev
+    environment:
+      VITE_API_PROXY_TARGET: http://api:5001
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    depends_on:
+      - api
   test-db:
     image: postgres:16-alpine
+    container_name: thread-theory-test-db
+    profiles: ["testing"]
     environment:
-      POSTGRES_USER: thread
-      POSTGRES_PASSWORD: thread_test_local
       POSTGRES_DB: thread_test
+      POSTGRES_USER: thread_test
+      POSTGRES_PASSWORD: thread_test
     ports:
       - "5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U thread_test -d thread_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  test-api:
+    build: .
+    container_name: thread-theory-test-api
+    profiles: ["testing"]
+    command: npm run server:start
+    environment:
+      NODE_ENV: test
+      PORT: 5011
+      DATABASE_URL: postgres://thread_test:thread_test@test-db:5432/thread_test
+      TEST_DATABASE_URL: postgres://thread_test:thread_test@test-db:5432/thread_test
+      JWT_SECRET: thread-theory-postman-test-secret
+      ADMIN_EMAIL: admin@thread.local
+      ADMIN_PASSWORD: Admin123!
+      UPLOAD_DIR: /tmp/thread-theory-test-uploads
+    ports:
+      - "5011:5011"
+    depends_on:
+      test-db:
+        condition: service_healthy
 volumes:
-  pgdata:
+  postgres_data:
+  product_uploads:
+  node_modules:

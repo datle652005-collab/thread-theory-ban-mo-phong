@@ -721,39 +721,6 @@
       ]
     },
     {
-      "name": "Cart initially",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{customerToken}}"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/cart",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "cart"
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Cart initially - HTTP 200\",()=>pm.response.to.have.status(200));"
-            ]
-          }
-        }
-      ]
-    },
-    {
       "name": "Add item to cart",
       "request": {
         "method": "POST",

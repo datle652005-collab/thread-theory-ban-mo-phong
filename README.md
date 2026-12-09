@@ -1,44 +1,68 @@
-# Thread Theory Store — bản mô phỏng
+# Thread Theory Store – Bản mô phỏng Docker
 
-Website cửa hàng thời trang dựng theo đặc tả: React + Vite, Express API và bộ Postman rút gọn 50 request.
+Ứng dụng bán thời trang trực tuyến gồm giao diện React/Vite, API Express và PostgreSQL. Giao diện được thiết kế theo phong cách editorial store tối màu, điểm nhấn vàng đồng; backend dùng PostgreSQL để lưu dữ liệu thật. Thanh toán và newsletter chỉ mô phỏng, không thu thập dữ liệu thẻ hay gửi email thật.
 
-## Chạy nhanh
-
-Yêu cầu Node.js 18 trở lên.
+## Chạy website
+Yêu cầu: Docker Desktop đã cài và Docker Engine đang chạy.
 
 ```bash
 git clone https://github.com/datle652005-collab/thread-theory-ban-mo-phong.git
 cd thread-theory-ban-mo-phong
-npm install
-npm run dev
+docker compose up --build
 ```
 
-- Giao diện: http://localhost:5173
-- API: http://localhost:5011/api/health
-- Admin demo: **admin@thread.local** / **Admin123!**
+Mở:
+- Website: http://localhost:5173
+- API: http://localhost:5001/api/health
 
-Có thể cấu hình `ADMIN_EMAIL`, `ADMIN_PASSWORD` và `JWT_SECRET` bằng biến môi trường.
+Tài khoản Admin local:
+- Email: `admin@thread.local`
+- Mật khẩu: `Admin123!`
 
-## Postman
+PostgreSQL ứng dụng: host `localhost`, port `5433`, database `thread`, user `thread`, password `thread_local`. Dữ liệu nằm trong Docker volume `postgres_data`.
 
-Import hai file trong `tests/postman`:
+Dừng bằng `Ctrl+C`, sau đó chạy `docker compose down`. Lệnh này giữ volume dữ liệu. Không dùng `docker compose down -v` nếu muốn giữ dữ liệu PostgreSQL.
+
+## Chạy môi trường kiểm thử riêng cho Postman
+Để chạy đồng thời website và API/database test riêng:
+
+```bash
+docker compose --profile testing up -d --build
+docker compose exec test-api npm run postman:seed
+```
+
+- API test: http://localhost:5011/api
+- Database test: `thread_test`, host port `5434`
+- Admin test: `admin@thread.local` / `Admin123!`
+- Fixture customer: `postman-coupon@example.test` / `PostmanTest123!`
+- Coupon: `POSTMAN10`
+
+Database test được tách khỏi database ứng dụng. Script seed kiểm tra tên DB và chỉ chạy với tên kết thúc bằng `test` hoặc `_test`.
+
+## Kiểm thử Postman
+Import các file trong `tests/postman`:
 - `Thread-Theory-50-Tests.postman_collection.json`
 - `Thread-Theory-Local.postman_environment.json`
 
-Chọn environment **Thread Theory Local**, sau đó chạy Collection Runner theo thứ tự. Collection có đúng 50 request; email, token, order ID và product ID được lưu bằng collection variables.
+Chọn Environment `Thread Theory Local`, mở Collection Runner, giữ đúng thứ tự và chạy 50 request. Trước mỗi lượt chạy lại, chạy seed command ở trên. Hướng dẫn chi tiết ở [tests/postman/README.md](tests/postman/README.md), danh sách ở [50_TEST_CASES.md](tests/postman/50_TEST_CASES.md).
 
-## Phạm vi bản mô phỏng
+Có thể chạy cùng collection bằng Newman sau khi cài Node.js trên máy:
+```bash
+npm install
+npm run test:postman
+```
 
-- Giao diện danh mục, tìm kiếm, lọc, giỏ hàng, đăng nhập và checkout mô phỏng.
-- API demo có bearer token, phân quyền admin/customer, sản phẩm, giỏ hàng, hồ sơ, địa chỉ, coupon mẫu, đơn hàng, câu hỏi, đánh giá và hỗ trợ.
-- Thanh toán và newsletter chỉ mô phỏng; không thu thập dữ liệu thẻ, không gửi email thật.
-- Dữ liệu nghiệp vụ hiện lưu trong bộ nhớ và sẽ mất khi khởi động lại API. PostgreSQL schema mẫu nằm ở `server/schema.sql`; `docker-compose.yml` tạo database ứng dụng ở cổng 5433 và database test riêng ở cổng 5434. Bản hiện tại chưa nối nghiệp vụ CRUD vào PostgreSQL, chưa chạy migration tự động và chưa phải bản production.
-- Admin demo được tạo khi API khởi động. Không dùng mật khẩu mặc định trên môi trường thật.
+## Cấu trúc chính
+- `src/` – giao diện React.
+- `server/index.js` – Express API.
+- `server/migrate.js` – chạy migration.
+- `database/001_init.sql` – schema PostgreSQL và catalog mẫu.
+- `docker-compose.yml` – ứng dụng + database; profile `testing` thêm test API + test database.
+- `tests/postman/` – collection 50 testcase, environment, seed và hướng dẫn.
 
-## Cấu trúc
-
-- `src/`: React storefront và CSS
-- `server/index.js`: Express API
-- `server/schema.sql`: PostgreSQL schema tham khảo
-- `tests/postman/`: collection 50 test và environment
-- `docker-compose.yml`: PostgreSQL local và test database
+## Ghi chú
+- Mật khẩu được băm bằng bcrypt; API kiểm tra bearer token và quyền admin/customer.
+- Đơn hàng lưu snapshot sản phẩm, checkout trừ tồn kho trong transaction PostgreSQL; hủy đơn processing hoàn tồn kho.
+- Review chỉ được gửi sau khi mua và mặc định pending; admin duyệt trước khi công khai.
+- Ảnh sản phẩm lấy từ Unsplash và cần internet để tải ảnh; phần API/database vẫn chạy local.
+- Đây là bản phục vụ học tập và kiểm thử cục bộ, chưa được harden để triển khai production.

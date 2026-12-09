@@ -1,3 +1,12 @@
+import {
+    isText,
+    isEmail,
+    money,
+    userView,
+    productView,
+    orderView,
+    validAddress
+  } from "./utils.js";
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -13,12 +22,8 @@ const PORT=Number(process.env.PORT||5001);
 const SECRET=process.env.JWT_SECRET||"thread-theory-local-secret";
 const q=(sql,params=[])=>pool.query(sql,params);
 const uid=()=>crypto.randomUUID();
-const isText=v=>typeof v==="string"&&v.trim().length>0;
-const isEmail=v=>typeof v==="string"&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const money=n=>Math.round(Number(n)*100)/100;
-const userView=u=>({id:u.id,name:u.name,email:u.email,role:u.role,addresses:u.addresses||[]});
-const productView=p=>({id:p.id,name:p.name,description:p.description,price:Number(p.price),stock:p.stock,lowStockThreshold:p.low_stock_threshold,image:p.image,category:p.category,featured:p.is_featured,variants:p.variants||[],createdAt:p.created_at});
-const orderView=o=>({id:o.id,userId:o.user_id,items:o.items,total:Number(o.total_amount),status:o.status,paymentStatus:o.payment_status,shippingAddress:o.shipping_address,trackingNumber:o.tracking_number,carrier:o.carrier,createdAt:o.created_at});
+
+
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 function issueToken(u){return jwt.sign({sub:u.id,jti:uid()},SECRET,{expiresIn:"8h"});}
 const auth=wrap(async(req,res,next)=>{
@@ -34,7 +39,6 @@ const auth=wrap(async(req,res,next)=>{
  }catch{return res.status(401).json({message:"Invalid or expired token"});}
 });
 const adminOnly=(req,res,next)=>req.user.role==="admin"?next():res.status(403).json({message:"Admin permission required"});
-function validAddress(a){return a&&["name","line1","city","state","postalCode","country"].every(k=>isText(a[k]));}
 async function getInventory(productId,variantId){
  const r=await q("SELECT * FROM products WHERE id=$1",[productId]);
  if(!r.rowCount)return null;

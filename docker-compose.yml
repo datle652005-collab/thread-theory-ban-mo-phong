@@ -73,7 +73,7 @@ services:
     build: .
     container_name: thread-theory-test-api
     profiles: ["testing"]
-    command: npm run server:start
+    command: ["npx", "c8", "--all", "--include=server/index.js", "--include=server/utils.js", "--reporter=text", "--reporter=html", "node", "server/index.js"]
     environment:
       NODE_ENV: test
       PORT: 5011

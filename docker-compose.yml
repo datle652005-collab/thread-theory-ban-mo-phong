@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: thread
+      POSTGRES_PASSWORD: thread_local
+      POSTGRES_DB: thread
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  test-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: thread
+      POSTGRES_PASSWORD: thread_test_local
+      POSTGRES_DB: thread_test
+    ports:
+      - "5434:5432"
+volumes:
+  pgdata:

@@ -1,6 +1,6 @@
 import express from 'express';import cors from 'cors';import bcrypt from 'bcryptjs';import jwt from 'jsonwebtoken';import {Pool} from 'pg';
 const app=express();app.use(cors());app.use(express.json());const PORT=process.env.PORT||5011,SECRET=process.env.JWT_SECRET||'thread-theory-local-secret';
-let users=[],products=[
+let users=[{id:'u-admin-demo',name:'Demo Admin',email:(process.env.ADMIN_EMAIL||'admin@thread.local').toLowerCase(),password:await bcrypt.hash(process.env.ADMIN_PASSWORD||'Admin123!',10),role:'admin'}],products=[
 {id:'p100',name:'Essential Logo Tee',category:'T-Shirts',price:390000,stock:30,featured:true,description:'Áo thun cotton tối giản.'},
 {id:'p101',name:'Heavyweight Boxy Tee',category:'T-Shirts',price:490000,stock:24,featured:true},
 {id:'p102',name:'Classic Pullover Hoodie',category:'Hoodies',price:890000,stock:18,featured:true},

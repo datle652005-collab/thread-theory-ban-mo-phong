@@ -3,3 +3,39 @@
 @media(max-width:1050px){.main-nav{gap:18px}.hero{gap:4%;grid-template-columns:.9fr 1.1fr}.hero-image{height:430px}.category-grid{grid-template-columns:repeat(3,1fr)}.category-card{height:260px}.product-photo{height:265px}}
 @media(max-width:760px){.announcement{padding:0 4%;justify-content:center}.announcement span{display:none}.site-header{height:70px;padding:0 4%;gap:10px}.main-nav{display:none}.header-search{width:120px}.account-action span:not(.bag-count){display:none}.header-actions{gap:11px}.brand-name{font-size:12px}.hero{display:flex;flex-direction:column;align-items:stretch;padding:48px 5% 50px;gap:30px}.hero-copy{padding:0}.hero h1{font-size:66px}.hero-meta{margin-top:32px}.hero-image{height:390px}.hero-bottom{bottom:17px;font-size:7px}.benefit-strip{grid-template-columns:repeat(2,1fr);gap:20px;padding:23px 5%}.benefit-strip>div{justify-content:flex-start;border:0}.section{padding:68px 5%}.section-top{display:block}.section-top>p{margin-top:18px}.category-grid{grid-template-columns:repeat(2,1fr);gap:10px}.category-card{height:245px}.category-caption strong{font-size:19px}.shop-tools{margin-top:22px;justify-content:space-between}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 11px}.product-photo{height:235px}.quick-view{transform:translateY(0);height:32px;font-size:7px}.product-info h3{font-size:15px}.product-info p{font-size:10px}.add-small{width:30px;height:30px}.editorial{grid-template-columns:1fr}.editorial-image{height:330px}.editorial-copy{padding:55px 8%}.newsletter-section,.contact-section{grid-template-columns:1fr;gap:25px;padding:60px 6%}.newsletter-section h2,.contact-section h2{font-size:43px}.footer-main{grid-template-columns:1fr 1fr;gap:35px 18px}.footer-brand{grid-column:1/-1}.footer-bottom{flex-direction:column;gap:9px}.product-modal{grid-template-columns:1fr;gap:13px;max-height:90vh;overflow:auto;padding:18px}.product-modal>img{height:250px}.product-modal-info{padding:5px 3px 15px}.product-modal-info h2{font-size:28px}.cart-drawer{padding:22px 19px}.form-row{grid-template-columns:1fr}.modal-card{padding:29px 22px}.admin-stats{gap:8px}.admin-stats>div{padding:13px}}
 @media(max-width:390px){.header-search{width:96px}.brand-mark{width:30px;height:30px}.brand-name{font-size:10px;letter-spacing:1.3px}.hero h1{font-size:56px}.category-card{height:205px}.product-photo{height:200px}.product-info h3{font-size:14px}.benefit-strip>div{gap:8px}.benefit-strip b{font-size:9px}}
+
+/* Thanh toán QR MB Bank */
+.payment-qr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  padding-top: 18px;
+}
+
+.payment-qr-panel > img {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  object-fit: contain;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.payment-qr-panel > p {
+  line-height: 1.6;
+}
+
+.payment-order-code {
+  padding: 14px;
+  border: 1px dashed #b99a65;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.payment-qr-panel .cart-total {
+  margin-top: 4px;
+}

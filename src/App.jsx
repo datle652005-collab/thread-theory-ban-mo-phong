@@ -26,7 +26,7 @@ export default function App(){
  const[search,setSearch]=useState(""),[activeCategory,setActiveCategory]=useState("all"),[sort,setSort]=useState("featured");
  const[user,setUser]=useState(null),[cart,setCart]=useState([]),[wishlist,setWishlist]=useState([]);
  const[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState("login"),[productOpen,setProductOpen]=useState(null),[selectedSize,setSelectedSize]=useState("");
- const[cartOpen,setCartOpen]=useState(false),[checkoutOpen,setCheckoutOpen]=useState(false),[address,setAddress]=useState(emptyAddress),[coupon,setCoupon]=useState("");
+ const[cartOpen,setCartOpen]=useState(false),[checkoutOpen,setCheckoutOpen]=useState(false),[address,setAddress]=useState(emptyAddress),[coupon,setCoupon]=useState(""),[paymentOrder,setPaymentOrder]=useState(null);
  const[notice,setNotice]=useState(""),[loading,setLoading]=useState(false),[adminData,setAdminData]=useState(null);
  const[newsletter,setNewsletter]=useState("");
  const token=sessionStorage.getItem("tt_access_token");
@@ -62,12 +62,29 @@ export default function App(){
   catch(e){flash(e.message);}
  }
  async function completeCheckout(e){
-  e.preventDefault();setLoading(true);
+  e.preventDefault();
+  setLoading(true);
   try{
-   const d=await request("/payments/create-checkout-session",{method:"POST",body:JSON.stringify({shippingAddress:address,couponCode:coupon.trim()||undefined})});
-   const paid=await request("/payments/checkout-success",{method:"POST",body:JSON.stringify({sessionId:d.sessionId})});
-   setCart([]);setCheckoutOpen(false);setCartOpen(false);setCoupon("");flash("Đặt hàng thành công · Mã đơn "+paid.orderId.slice(0,8).toUpperCase());
-  }catch(e){flash(e.message);}finally{setLoading(false);}
+   const d=await request("/payments/create-checkout-session",{
+    method:"POST",
+    body:JSON.stringify({
+     shippingAddress:address,
+     couponCode:coupon.trim()||undefined
+    })
+   });
+
+   setPaymentOrder({
+    orderId:d.orderId,
+    totalAmount:d.totalAmount
+   });
+   setCart([]);
+   setCoupon("");
+   flash("Đơn hàng đã tạo · Chờ xác nhận thanh toán");
+  }catch(e){
+   flash(e.message);
+  }finally{
+   setLoading(false);
+  }
  }
  async function applyCoupon(){try{const d=await request("/coupons/validate",{method:"POST",body:JSON.stringify({code:coupon})});flash("Áp dụng mã "+d.code+" · giảm "+d.discountPercentage+"%");}catch(e){flash(e.message);}}
  async function sendNewsletter(e){e.preventDefault();try{await request("/support/subscribe",{method:"POST",body:JSON.stringify({email:newsletter})});setNewsletter("");flash("Cảm ơn bạn đã đăng ký nhận tin");}catch(e){flash(e.message);}}
@@ -80,7 +97,7 @@ export default function App(){
    <nav className="main-nav"><a href="#shop">Cửa hàng</a><a href="#collections">Danh mục</a><a href="#story">Câu chuyện</a><a href="#contact">Liên hệ</a></nav>
    <div className="header-actions">
     <form className="header-search" onSubmit={e=>{e.preventDefault();document.getElementById("shop").scrollIntoView({behavior:"smooth"});}}><span>⌕</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Tìm sản phẩm"/></form>
-    {user?<button className="icon-action account-action" onClick={()=>user.role==="admin"?loadAnalytics():flash("Xin chào, "+user.name)} title={user.name}>♙<span>{user.role==="admin"?"Admin":"Tài khoản"}</span></button>:<button className="icon-action" onClick={()=>setAuthOpen(true)} title="Đăng nhập">♙</button>}
+    {user?<button className="icon-action account-action" onClick={()=>user.role==="admin"?(window.location.href="/admin"):flash("Xin chào, "+user.name)} title={user.name}>♙<span>{user.role==="admin"?"Admin":"Tài khoản"}</span></button>:<button className="icon-action" onClick={()=>setAuthOpen(true)} title="Đăng nhập">♙</button>}
     <button className="icon-action bag-action" onClick={()=>{if(!user)setAuthOpen(true);else{request("/cart").then(d=>setCart(d.items||[])).catch(e=>flash(e.message));setCartOpen(true);}}} title="Giỏ hàng">♧<span className="bag-count">{cartCount}</span></button>
     {user&&<button className="logout-action" onClick={logout}>Thoát</button>}
    </div>
@@ -141,8 +158,36 @@ export default function App(){
 
   {productOpen&&<div className="overlay" onClick={()=>setProductOpen(null)}><div className="product-modal modal-card" onClick={e=>e.stopPropagation()}><button className="close-button" onClick={()=>setProductOpen(null)}>×</button><img src={productOpen.image} alt={productOpen.name}/><div className="product-modal-info"><div className="eyebrow">{productOpen.category.toUpperCase()} / THREAD THEORY</div><h2>{productOpen.name}</h2><strong>{money(productOpen.price)}</strong><p>{productOpen.description}</p>{productOpen.variants?.length>0&&<div className="size-picker"><label>CHỌN KÍCH CỠ</label><div>{productOpen.variants.map(v=><button key={v.id} className={selectedSize===v.id?"chosen":""} disabled={Number(v.stock)===0} onClick={()=>setSelectedSize(v.id)}>{v.name}</button>)}</div></div>}<button className="button button-gold full-button" disabled={productOpen.variants?.length>0&&!selectedSize} onClick={()=>addToCart(productOpen,selectedSize||null)}>THÊM VÀO GIỎ ↗</button><small className="stock-note">{productOpen.stock} sản phẩm có sẵn · Thanh toán mô phỏng an toàn</small></div></div></div>}
 
-  {cartOpen&&<div className="drawer-backdrop" onClick={()=>{setCartOpen(false);setCheckoutOpen(false);}}><aside className="cart-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><div><div className="eyebrow">YOUR SELECTION</div><h2>{checkoutOpen?"Thông tin giao hàng":"Giỏ hàng"} <span>({cartCount})</span></h2></div><button className="close-button" onClick={()=>{setCartOpen(false);setCheckoutOpen(false);}}>×</button></div>
-   {!checkoutOpen?<>{cart.length===0?<div className="drawer-empty"><span>♧</span><h3>Giỏ hàng đang trống</h3><p>Khám phá những món đồ dành cho mỗi ngày.</p><button className="button button-gold" onClick={()=>setCartOpen(false)}>TIẾP TỤC MUA SẮM</button></div>:<><div className="cart-lines">{cart.map((item,i)=><div className="cart-line" key={item.productId+"-"+(item.variantId||"") }><img src={item.product.image} alt={item.product.name}/><div className="cart-line-info"><b>{item.product.name}</b><small>{item.variantId?"Size "+item.variantId.replace("size-","").toUpperCase():"One size"}</small><strong>{money(item.lineTotal)}</strong><div className="qty-controls"><button onClick={()=>changeQty(item,Math.max(1,item.quantity-1))}>−</button><span>{item.quantity}</span><button onClick={()=>changeQty(item,item.quantity+1)}>＋</button><button className="remove-line" onClick={()=>removeItem(item)}>Xóa</button></div></div></div>)}</div><div className="cart-summary"><div><span>Tạm tính</span><b>{money(cartTotal)}</b></div><div><span>Vận chuyển</span><b>Được tính khi xác nhận</b></div><div className="cart-total"><span>Tổng cộng</span><b>{money(cartTotal)}</b></div><button className="button button-gold full-button" onClick={()=>setCheckoutOpen(true)}>TIẾN HÀNH THANH TOÁN ↗</button><small>Thanh toán mô phỏng · Không thu thập thông tin thẻ</small></div></>}</>:<form className="checkout-form" onSubmit={completeCheckout}><p>Vui lòng nhập địa chỉ nhận hàng để tạo đơn hàng.</p>{["name","line1","city","state","postalCode","country","phone"].map(k=><label key={k}>{({name:"Người nhận",line1:"Địa chỉ",city:"Thành phố",state:"Tỉnh / bang",postalCode:"Mã bưu chính",country:"Quốc gia",phone:"Số điện thoại"})[k]}<input required={k!=="phone"} value={address[k]} onChange={e=>setAddress({...address,[k]:e.target.value})}/></label>)}<label>MÃ GIẢM GIÁ<div className="coupon-line"><input value={coupon} onChange={e=>setCoupon(e.target.value)} placeholder="Nhập coupon"/><button type="button" onClick={applyCoupon}>ÁP DỤNG</button></div></label><div className="cart-total"><span>Tổng thanh toán</span><b>{money(cartTotal)}</b></div><button className="button button-gold full-button" disabled={loading}>{loading?"ĐANG XÁC NHẬN...":"XÁC NHẬN ĐẶT HÀNG"}</button><button type="button" className="back-link" onClick={()=>setCheckoutOpen(false)}>← Quay lại giỏ hàng</button><small>Thanh toán giả lập phục vụ kiểm thử phần mềm. Không có giao dịch tiền thật.</small></form>}
+  {cartOpen&&<div className="drawer-backdrop" onClick={()=>{setCartOpen(false);setCheckoutOpen(false);}}><aside className="cart-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><div><div className="eyebrow">YOUR SELECTION</div><h2>{checkoutOpen?(paymentOrder?"Thanh toán đơn hàng":"Thông tin giao hàng"):"Giỏ hàng"} <span>({cartCount})</span></h2></div><button className="close-button" onClick={()=>{setCartOpen(false);setCheckoutOpen(false);}}>×</button></div>
+   {!checkoutOpen?<>{cart.length===0?<div className="drawer-empty"><span>♧</span><h3>Giỏ hàng đang trống</h3><p>Khám phá những món đồ dành cho mỗi ngày.</p><button className="button button-gold" onClick={()=>setCartOpen(false)}>TIẾP TỤC MUA SẮM</button></div>:<><div className="cart-lines">{cart.map((item,i)=><div className="cart-line" key={item.productId+"-"+(item.variantId||"") }><img src={item.product.image} alt={item.product.name}/><div className="cart-line-info"><b>{item.product.name}</b><small>{item.variantId?"Size "+item.variantId.replace("size-","").toUpperCase():"One size"}</small><strong>{money(item.lineTotal)}</strong><div className="qty-controls"><button onClick={()=>changeQty(item,Math.max(1,item.quantity-1))}>−</button><span>{item.quantity}</span><button onClick={()=>changeQty(item,item.quantity+1)}>＋</button><button className="remove-line" onClick={()=>removeItem(item)}>Xóa</button></div></div></div>)}</div><div className="cart-summary"><div><span>Tạm tính</span><b>{money(cartTotal)}</b></div><div><span>Vận chuyển</span><b>Được tính khi xác nhận</b></div><div className="cart-total"><span>Tổng cộng</span><b>{money(cartTotal)}</b></div><button className="button button-gold full-button" onClick={()=>setCheckoutOpen(true)}>TIẾN HÀNH THANH TOÁN ↗</button><small>Thanh toán mô phỏng · Không thu thập thông tin thẻ</small></div></>}</>:paymentOrder?<div className="checkout-form payment-qr-panel">
+    <p>Đơn hàng đã được tạo. Quét mã QR bằng ứng dụng ngân hàng để chuyển khoản.</p>
+    <img src="/mb-vietqr.jpg" alt="Mã QR chuyển khoản MB Bank"/>
+    <div className="cart-total">
+     <span>Số tiền cần chuyển</span>
+     <b>{money(paymentOrder.totalAmount)}</b>
+    </div>
+    <p><b>Nội dung chuyển khoản</b></p>
+    <div className="payment-order-code">
+     {"TT "+paymentOrder.orderId.slice(0,8).toUpperCase()}
+    </div>
+    <button type="button" className="back-link" onClick={()=>{
+     navigator.clipboard?.writeText("TT "+paymentOrder.orderId.slice(0,8).toUpperCase())
+      .then(()=>flash("Đã sao chép nội dung chuyển khoản"))
+      .catch(()=>flash("Vui lòng tự nhập nội dung chuyển khoản"));
+    }}>
+     SAO CHÉP NỘI DUNG CHUYỂN KHOẢN
+    </button>
+    <p>Vui lòng kiểm tra đúng người nhận và số tiền trên ứng dụng ngân hàng trước khi chuyển khoản.</p>
+    <p>Đơn hàng chỉ được xác nhận sau khi quản trị viên kiểm tra giao dịch ngân hàng thực tế.</p>
+    <button className="button button-gold full-button" type="button" onClick={()=>{
+     setCartOpen(false);
+     setCheckoutOpen(false);
+     flash("Đơn hàng đang chờ quản trị viên xác nhận thanh toán.");
+    }}>
+     TÔI ĐÃ CHUYỂN KHOẢN
+    </button>
+    <small>Nút này không tự xác nhận thanh toán. Quản trị viên sẽ đối chiếu giao dịch ngân hàng.</small>
+   </div>:<form className="checkout-form" onSubmit={completeCheckout}><p>Vui lòng nhập địa chỉ nhận hàng để tạo đơn hàng.</p>{["name","line1","city","state","postalCode","country","phone"].map(k=><label key={k}>{({name:"Người nhận",line1:"Địa chỉ",city:"Thành phố",state:"Tỉnh / bang",postalCode:"Mã bưu chính",country:"Quốc gia",phone:"Số điện thoại"})[k]}<input required={k!=="phone"} value={address[k]} onChange={e=>setAddress({...address,[k]:e.target.value})}/></label>)}<label>MÃ GIẢM GIÁ<div className="coupon-line"><input value={coupon} onChange={e=>setCoupon(e.target.value)} placeholder="Nhập coupon"/><button type="button" onClick={applyCoupon}>ÁP DỤNG</button></div></label><div className="cart-total"><span>Tổng thanh toán</span><b>{money(cartTotal)}</b></div><button className="button button-gold full-button" disabled={loading}>{loading?"ĐANG XÁC NHẬN...":"XÁC NHẬN ĐẶT HÀNG"}</button><button type="button" className="back-link" onClick={()=>setCheckoutOpen(false)}>← Quay lại giỏ hàng</button><small>Thanh toán giả lập phục vụ kiểm thử phần mềm. Không có giao dịch tiền thật.</small></form>}
   </aside></div>}
 
   {adminData&&<div className="overlay" onClick={()=>setAdminData(null)}><div className="admin-modal modal-card" onClick={e=>e.stopPropagation()}><button className="close-button" onClick={()=>setAdminData(null)}>×</button><div className="eyebrow">ADMIN OVERVIEW</div><h2>Tổng quan cửa hàng</h2><div className="admin-stats"><div><small>KHÁCH HÀNG</small><b>{adminData.users}</b></div><div><small>SẢN PHẨM</small><b>{adminData.products}</b></div><div><small>ĐƠN HÀNG</small><b>{adminData.orders}</b></div><div><small>DOANH THU</small><b>{money(adminData.revenue)}</b></div></div><p className="stock-note">Dữ liệu lấy trực tiếp từ PostgreSQL qua API quản trị.</p></div></div>}
